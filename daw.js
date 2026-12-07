@@ -1,12 +1,10 @@
 const tracks = [];
 let selectedTrackIndex = 0;
 const scale = ["C4", "D4", "E4", "G4", "A4", "C5", "D5", "E5"];
-const recorder = new Tone.Recorder();
-Tone.Destination.connect(recorder);
 
 // 1. Default Built-in Synth Factory
 function createDefaultSynth() {
-  const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+  const synth = new Tone.PolySynth(Tone.Synth);
   return {
     name: "Default PolySynth",
     type: "instrument",
@@ -24,12 +22,18 @@ async function loadBuiltInFolder() {
   const listEl = document.getElementById('builtinList');
   try {
     const res = await fetch('./plugins/manifest.json');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const manifest = await res.json();
-    [...manifest.instruments, ...manifest.effects].forEach(item => {
-      addPluginToSidebar(item.name, item.path);
-    });
+    
+    const allItems = [...(manifest.instruments || []), ...(manifest.effects || [])];
+    if (allItems.length === 0) {
+      listEl.innerHTML = `<p class="hint">No plugins listed in manifest.json yet.</p>`;
+      return;
+    }
+    allItems.forEach(item => addPluginToSidebar(item.name, item.path));
   } catch (e) {
-    listEl.innerHTML = `<p class="hint">Host on GitHub Pages with <code>/plugins/manifest.json</code> to auto-load folder items.</p>`;
+    console.error("Manifest error:", e);
+    listEl.innerHTML = `<p class="hint">Could not read <code>/plugins/manifest.json</code> (${e.message}). Check JSON syntax.</p>`;
   }
 }
 
@@ -53,19 +57,25 @@ async function loadPluginIntoTrack(url) {
   const track = tracks[selectedTrackIndex];
   if (!track) return alert("Add a track first!");
   
-  const module = await import(url);
-  const plugin = module.createPlugin(Tone);
+  try {
+    await Tone.start();
+    const module = await import(url);
+    const plugin = module.createPlugin(Tone);
 
-  if (plugin.type === "instrument") {
-    track.instrument.node.dispose();
-    track.instrument = plugin;
-    reconnectTrackChain(track);
-  } else if (plugin.type === "effect") {
-    track.effects.push(plugin);
-    reconnectTrackChain(track);
+    if (plugin.type === "instrument") {
+      track.instrument.node.dispose();
+      track.instrument = plugin;
+      reconnectTrackChain(track);
+    } else if (plugin.type === "effect") {
+      track.effects.push(plugin);
+      reconnectTrackChain(track);
+    }
+    renderTracks();
+    renderInspector(track);
+  } catch (err) {
+    console.error("Plugin load error:", err);
+    alert(`Failed to load plugin: ${err.message}`);
   }
-  renderTracks();
-  renderInspector(track);
 }
 
 function reconnectTrackChain(track) {
@@ -176,14 +186,27 @@ Tone.Transport.scheduleRepeat((time) => {
   step = (step + 1) % 16;
 }, "16n");
 
-document.getElementById('playBtn').onclick = async () => { await Tone.start(); Tone.Transport.start(); };
-document.getElementById('stopBtn').onclick = () => { Tone.Transport.stop(); step = 0; };
-document.getElementById('bpmInput').onchange = (e) => { Tone.Transport.bpm.value = e.target.value; };
+document.getElementById('playBtn').onclick = async () => {
+  await Tone.start();
+  Tone.Transport.start();
+};
+
+document.getElementById('stopBtn').onclick = () => {
+  Tone.Transport.stop();
+  step = 0;
+};
+
+document.getElementById('bpmInput').onchange = (e) => {
+  Tone.Transport.bpm.value = e.target.value;
+};
+
 document.getElementById('addTrackBtn').onclick = addTrack;
 
-// 6. Export Audio to WAV
+// 6. Export Audio to WAV (Initialized safely on click)
 document.getElementById('exportBtn').onclick = async () => {
   await Tone.start();
+  const recorder = new Tone.Recorder();
+  Tone.Destination.connect(recorder);
   recorder.start();
   Tone.Transport.start();
   alert("Recording 4 seconds of your loop...");
@@ -192,12 +215,12 @@ document.getElementById('exportBtn').onclick = async () => {
     const recording = await recorder.stop();
     const url = URL.createObjectURL(recording);
     const a = document.createElement("a");
-    a.download = "cloudstudio-mix.wav";
+    a.download = "melondaw-mix.wav";
     a.href = url;
     a.click();
   }, 4000);
 };
 
 // Initialize DAW
-loadBuiltInFolder();
 addTrack();
+loadBuiltInFolder();
