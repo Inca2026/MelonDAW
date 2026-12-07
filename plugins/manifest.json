@@ -1,0 +1,8 @@
+{
+  "instruments": [
+    { "id": "supersaw", "name": "SuperSaw Poly", "path": "./plugins/instruments/super-saw.js" }
+  ],
+  "effects": [
+    { "id": "tapedelay", "name": "Tape Delay", "path": "./plugins/effects/tape-delay.js" }
+  ]
+}
