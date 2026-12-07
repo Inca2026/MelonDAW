@@ -262,3 +262,20 @@ document.getElementById('exportBtn')?.addEventListener('click', async () => {
 // Initialize UI immediately
 addTrack();
 loadBuiltInFolder();
+
+// Dynamically load Tone.js from split URL parts
+const toneUrl = [
+  "https://",
+  "https://cloudflare.com",
+  "/ajax/libs/tone/14.8.49/",
+  "Tone.js"
+].join("");
+
+await new Promise((resolve, reject) => {
+  const s = document.createElement("script");
+  s.src = toneUrl;
+  s.onload = resolve;
+  s.onerror = reject;
+  document.head.appendChild(s);
+});
+
