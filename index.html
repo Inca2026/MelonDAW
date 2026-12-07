@@ -2,15 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>CloudStudio Web DAW</title>
+  <title>MelonDAW</title>
   <link rel="stylesheet" href="studio.css">
-  <script src="https://cloudflare.com"></script>
 </head>
 <body>
 
-  <!-- Top Transport Bar -->
   <header>
-    <strong>CloudStudio DAW</strong>
+    <strong>MelonDAW</strong>
     <button class="primary" id="playBtn">Play</button>
     <button id="stopBtn">Stop</button>
     <label>BPM: <input type="number" id="bpmInput" value="120" min="60" max="200"></label>
@@ -18,9 +16,7 @@
     <button id="exportBtn" style="margin-left: auto;">Export WAV</button>
   </header>
 
-  <!-- Main Split Workspace -->
   <div class="workspace">
-    <!-- Left Window: Built-in /plugins folder & Custom Uploader -->
     <aside class="sidebar">
       <div>
         <h4>Built-in Folder (<code>/plugins</code>)</h4>
@@ -32,16 +28,13 @@
       </div>
     </aside>
 
-    <!-- Right Window: Multi-Track Sequencer / Timeline -->
     <main class="timeline" id="tracksContainer"></main>
   </div>
 
-  <!-- Bottom Window: Synth & FX Rack -->
   <footer class="inspector" id="inspector">
     <p class="placeholder">Select a track to customize its instrument & loaded effects.</p>
   </footer>
 
-  <!-- Load DAW Engine -->
   <script type="module" src="daw.js"></script>
 </body>
 </html>
