@@ -1,0 +1,39 @@
+:root {
+  --bg: #121316;
+  --panel: #1c1e24;
+  --border: #2e323d;
+  --accent: #ff4e42;
+  --text: #eef0f4;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+body { background: var(--bg); color: var(--text); display: flex; flex-direction: column; height: 100vh; }
+
+/* Transport Bar */
+header { background: var(--panel); border-bottom: 1px solid var(--border); padding: 10px 20px; display: flex; align-items: center; gap: 15px; }
+button { background: #2c303a; color: var(--text); border: 1px solid var(--border); padding: 6px 14px; border-radius: 4px; cursor: pointer; font-weight: 600; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+input[type="number"] { background: #121316; color: #fff; border: 1px solid var(--border); padding: 5px; width: 65px; border-radius: 4px; }
+input[type="file"] { margin-top: 8px; width: 100%; font-size: 0.8rem; }
+
+/* Split Workspace */
+.workspace { display: flex; flex: 1; overflow: hidden; }
+.sidebar { width: 260px; background: var(--panel); border-right: 1px solid var(--border); padding: 15px; display: flex; flex-direction: column; gap: 15px; overflow-y: auto; }
+.plugin-item { background: #252830; padding: 8px 10px; border-radius: 4px; margin-top: 6px; display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; }
+.hint { font-size: 0.75rem; color: #888; margin-top: 5px; }
+.subtext { font-size: 0.75rem; color: #aaa; }
+
+/* Tracks & Sequencer */
+.timeline { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.track { display: flex; background: var(--panel); border: 1px solid var(--border); border-radius: 6px; height: 90px; }
+.track.selected { border-color: var(--accent); }
+.track-header { width: 200px; padding: 10px; border-right: 1px solid var(--border); display: flex; flex-direction: column; justify-content: space-between; }
+.track-grid { flex: 1; display: grid; grid-template-columns: repeat(16, 1fr); gap: 2px; padding: 6px; background: #16181d; }
+.cell { background: #22252e; border-radius: 3px; cursor: pointer; }
+.cell.active { background: var(--accent); }
+.cell.playhead { outline: 2px solid #fff; }
+
+/* Bottom Inspector */
+.inspector { height: 170px; background: var(--panel); border-top: 1px solid var(--border); padding: 15px 20px; display: flex; gap: 30px; overflow-x: auto; }
+.placeholder { color: #888; align-self: center; }
+.knob-group { display: flex; flex-direction: column; gap: 6px; font-size: 0.8rem; min-width: 120px; }
