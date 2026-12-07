@@ -2,138 +2,46 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>GitHub Pages Mini-DAW</title>
-  <style>
-    body { font-family: system-ui, sans-serif; background: #121212; color: #eee; padding: 20px; }
-    .panel { background: #1e1e1e; border: 1px solid #333; padding: 15px; border-radius: 8px; margin-bottom: 15px; }
-    .controls { display: flex; gap: 20px; flex-wrap: wrap; }
-    label { display: flex; flex-direction: column; font-size: 0.85rem; gap: 5px; }
-    .grid { display: grid; grid-template-columns: repeat(16, 1fr); gap: 4px; margin-top: 10px; }
-    .step { height: 35px; background: #2a2a2a; border: 1px solid #444; cursor: pointer; }
-    .step.active { background: #00d2ff; }
-    .step.playing { border-color: #fff; box-shadow: 0 0 8px #fff; }
-    button { background: #00d2ff; border: none; padding: 8px 16px; font-weight: bold; border-radius: 4px; cursor: pointer; }
-  </style>
+  <title>CloudStudio Web DAW</title>
+  <link rel="stylesheet" href="studio.css">
+  <script src="https://cloudflare.com"></script>
 </head>
 <body>
 
-  <div class="panel">
-    <h2>1. Transport & Sequencer</h2>
-    <button id="playBtn">Play / Stop</button>
-    <div class="grid" id="sequencer"></div>
+  <!-- Top Transport Bar -->
+  <header>
+    <strong>CloudStudio DAW</strong>
+    <button class="primary" id="playBtn">Play</button>
+    <button id="stopBtn">Stop</button>
+    <label>BPM: <input type="number" id="bpmInput" value="120" min="60" max="200"></label>
+    <button id="addTrackBtn">+ Add Synth Track</button>
+    <button id="exportBtn" style="margin-left: auto;">Export WAV</button>
+  </header>
+
+  <!-- Main Split Workspace -->
+  <div class="workspace">
+    <!-- Left Window: Built-in /plugins folder & Custom Uploader -->
+    <aside class="sidebar">
+      <div>
+        <h4>Built-in Folder (<code>/plugins</code>)</h4>
+        <div id="builtinList"></div>
+      </div>
+      <div>
+        <h4>Upload Custom Plugin (.js)</h4>
+        <input type="file" id="pluginUpload" accept=".js">
+      </div>
+    </aside>
+
+    <!-- Right Window: Multi-Track Sequencer / Timeline -->
+    <main class="timeline" id="tracksContainer"></main>
   </div>
 
-  <div class="panel">
-    <h2>2. Custom Subtractive Synth</h2>
-    <div class="controls">
-      <label>Waveform
-        <select id="wave">
-          <option value="sawtooth">Sawtooth</option>
-          <option value="square">Square</option>
-          <option value="triangle">Triangle</option>
-          <option value="sine">Sine</option>
-        </select>
-      </label>
-      <label>Filter Cutoff (Hz) <input type="range" id="cutoff" min="100" max="5000" value="1500"></label>
-      <label>Resonance <input type="range" id="res" min="0" max="20" value="5"></label>
-      <label>Attack (s) <input type="range" id="attack" min="0.01" max="0.5" step="0.01" value="0.02"></label>
-      <label>Release (s) <input type="range" id="release" min="0.05" max="1.0" step="0.05" value="0.2"></label>
-    </div>
-  </div>
+  <!-- Bottom Window: Synth & FX Rack -->
+  <footer class="inspector" id="inspector">
+    <p class="placeholder">Select a track to customize its instrument & loaded effects.</p>
+  </footer>
 
-  <div class="panel">
-    <h2>3. Web Plugin Uploader (.js FX Module)</h2>
-    <p style="font-size: 0.85rem; color: #aaa;">Upload a custom JS effect plugin to route the synth through it.</p>
-    <input type="file" id="pluginUpload" accept=".js">
-    <div id="pluginUI" class="controls" style="margin-top: 15px;"></div>
-  </div>
-
-  <script>
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const masterGain = ctx.createGain();
-    masterGain.gain.value = 0.4;
-    masterGain.connect(ctx.destination);
-
-    let activePluginInput = masterGain; // Default routing: Synth -> Master
-
-    // --- Sequencer Setup ---
-    const notes = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25]; // C Major Pentatonic
-    const steps = Array(16).fill(false);
-    const grid = document.getElementById('sequencer');
-    
-    steps.forEach((_, i) => {
-      const btn = document.createElement('div');
-      btn.className = 'step';
-      btn.onclick = () => { steps[i] = !steps[i]; btn.classList.toggle('active'); };
-      grid.appendChild(btn);
-    });
-
-    // --- Synth Engine ---
-    function triggerSynth(freq) {
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const filter = ctx.createBiquadFilter();
-      const env = ctx.createGain();
-
-      osc.type = document.getElementById('wave').value;
-      osc.frequency.setValueAtTime(freq, now);
-
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(document.getElementById('cutoff').value, now);
-      filter.Q.setValueAtTime(document.getElementById('res').value, now);
-
-      const atk = parseFloat(document.getElementById('attack').value);
-      const rel = parseFloat(document.getElementById('release').value);
-
-      env.gain.setValueAtTime(0, now);
-      env.gain.linearRampToValueAtTime(1, now + atk);
-      env.gain.exponentialRampToValueAtTime(0.001, now + atk + rel);
-
-      osc.connect(filter);
-      filter.connect(env);
-      env.connect(activePluginInput); // Routes to uploaded plugin or master
-
-      osc.start(now);
-      osc.stop(now + atk + rel + 0.05);
-    }
-
-    // --- Playback Loop ---
-    let isPlaying = false, currentStep = 0, timer;
-    document.getElementById('playBtn').onclick = () => {
-      if (ctx.state === 'suspended') ctx.resume();
-      isPlaying = !isPlaying;
-      if (isPlaying) {
-        timer = setInterval(() => {
-          document.querySelectorAll('.step').forEach((el, idx) => el.classList.toggle('playing', idx === currentStep));
-          if (steps[currentStep]) triggerSynth(notes[currentStep % notes.length]);
-          currentStep = (currentStep + 1) % 16;
-        }, 150);
-      } else {
-        clearInterval(timer);
-      }
-    };
-
-    // --- Plugin Uploader Logic ---
-    document.getElementById('pluginUpload').onchange = async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const url = URL.createObjectURL(file);
-      const module = await import(url); // Dynamically imports user's JS file
-      
-      const plugin = module.createPlugin(ctx);
-      activePluginInput = plugin.input;
-      plugin.output.connect(masterGain);
-
-      // Auto-generate UI sliders for the uploaded plugin
-      const ui = document.getElementById('pluginUI');
-      ui.innerHTML = `<strong>Loaded: ${plugin.name}</strong>`;
-      plugin.params.forEach(p => {
-        const label = document.createElement('label');
-        label.innerHTML = `${p.name} <input type="range" min="${p.min}" max="${p.max}" step="0.01" value="${p.value}">`;
-        label.querySelector('input').oninput = (ev) => p.onChange(parseFloat(ev.target.value));
-        ui.appendChild(label);
-      });
-    };
-  </script>
+  <!-- Load DAW Engine -->
+  <script type="module" src="daw.js"></script>
 </body>
 </html>
